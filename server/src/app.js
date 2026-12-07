@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -11,8 +12,19 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { ApiError } from './utils/ApiError.js';
 import { UPLOAD_ROOT, ensureUploadDirs } from './middleware/upload.js';
 
-// Repository root: holds index.html, style.css, script.js and assets/
-const FRONTEND_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// The React frontend's production build (created by `npm run build` in client/)
+const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+const CLIENT_INDEX = path.join(CLIENT_DIST, 'index.html');
+
+const BUILD_MISSING_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>PetalWish</title></head>
+<body style="font-family:sans-serif;max-width:640px;margin:60px auto;line-height:1.6">
+<h1>PetalWish API is running</h1>
+<p>The React frontend has not been built yet. Run these commands, then reload this page:</p>
+<pre>cd client
+npm install
+npm run build</pre>
+<p>Or, while developing, run <code>npm run dev</code> in <code>client/</code> and open http://localhost:5173.</p>
+</body></html>`;
 
 export function createApp() {
   const app = express();
@@ -56,12 +68,18 @@ export function createApp() {
   );
 
   if (env.SERVE_FRONTEND) {
-    // Serve only the public frontend files — never the server/ folder or .env
-    app.use('/assets', express.static(path.join(FRONTEND_ROOT, 'assets'), { maxAge: '7d' }));
-    for (const file of ['style.css', 'script.js', 'api.js']) {
-      app.get(`/${file}`, (_req, res) => res.sendFile(path.join(FRONTEND_ROOT, file)));
-    }
-    app.get(['/', '/index.html'], (_req, res) => res.sendFile(path.join(FRONTEND_ROOT, 'index.html')));
+    // Serve only the built React app (client/dist) — never the server/ folder or .env
+    app.use(express.static(CLIENT_DIST, { index: false, dotfiles: 'deny', maxAge: '1h' }));
+
+    // Single-page app fallback: React Router handles /explore, /dashboard, /editor/... in the
+    // browser, so those URLs all get index.html. Paths that look like files (have a ".") and
+    // API/upload paths are not caught here, so they still 404 normally.
+    app.get(/.*/, (req, res, next) => {
+      const lastSegment = req.path.split('/').pop();
+      if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || lastSegment.includes('.')) return next();
+      if (!fs.existsSync(CLIENT_INDEX)) return res.status(200).type('html').send(BUILD_MISSING_PAGE);
+      res.sendFile(CLIENT_INDEX);
+    });
   }
 
   app.use(notFound);

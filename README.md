@@ -27,15 +27,17 @@ The website provides a collection of professionally designed templates that user
 
 ## 🛠️ Technologies Used
 
-| Technology       | Purpose                                             |
-| ---------------- | --------------------------------------------------- |
-| **HTML5**        | Structure and content of the website                |
-| **CSS3**         | Styling, layouts, animations, and responsive design |
-| **JavaScript**   | Interactivity and application functionality         |
-| **Python**       | Local development server                            |
-| **Google Fonts** | Typography and visual design                        |
-
-The project is primarily a client-side web application, with the included `run_server.bat` file using Python's built-in HTTP server to serve the website locally.
+| Technology | Purpose |
+| --- | --- |
+| **React 19** | Frontend UI built from reusable components and hooks |
+| **Vite + Babel** | Dev server and build; `@vitejs/plugin-react` uses Babel to turn JSX into JavaScript |
+| **React Router DOM 7** | Page routing in the browser (`/explore`, `/dashboard`, `/editor/...`) |
+| **CSS3** | Styling, layouts, animations and responsive design (`client/src/styles`) |
+| **Node.js + Express 5** | REST API, and serves the built React app |
+| **MongoDB Atlas + Mongoose** | Database for users, templates, designs, favorites, payments, uploads |
+| **JWT + bcrypt** | Login and protected routes |
+| **Multer** | Image uploads (editor photos, avatars, thumbnails) |
+| **Google Fonts** | Typography |
 
 ---
 
@@ -43,70 +45,78 @@ The project is primarily a client-side web application, with the included `run_s
 
 ```text
 PetalWish/
-│
-├── assets/
-│   ├── images/
-│   └── templates/
-│
-├── .vscode/
-│
-├── index.html
-├── style.css
-├── script.js
-├── run_server.bat
+├── client/                    React frontend (Vite)
+│   ├── index.html             The single HTML page React renders into (#root)
+│   ├── public/assets/         Images
+│   ├── scripts/babel-demo.js  Shows Babel converting JSX → JavaScript (npm run babel:demo)
+│   └── src/
+│       ├── main.jsx           Entry point: <BrowserRouter> + <App />
+│       ├── App.jsx            Context providers and all <Routes>
+│       ├── api/client.js      fetch client for the Express API
+│       ├── context/           Context API: Auth, Templates, Favorites, Designs, UI, Toast
+│       ├── hooks/             Custom hooks: useCardEditor, useOpenEditor
+│       ├── components/        layout, templates, canvas, editor, modals, home, common
+│       ├── pages/             Home, Explore, Dashboard (+ nested pages), RSVP, Editor, 404
+│       ├── data/              Built-in templates and menu data
+│       ├── utils/             Formatting, storage, SVG shapes, PNG export
+│       └── styles/            style.css (original design) + react.css
+├── server/                    Express + MongoDB API (see server/README.md)
+├── run_server.bat             One-click start on Windows
 └── README.md
 ```
-
-The repository currently includes the main HTML page, stylesheet, JavaScript functionality, asset folders, VS Code configuration, and a Windows batch file for starting the local server.
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. Clone the Repository
+Make sure **Node.js** (version 20 or newer) is installed.
 
-```bash
-git clone https://github.com/Ananya-Rastogi/PetalWish.git
-```
-
-### 2. Navigate to the Project
-
-```bash
-cd PetalWish
-```
-
-### 3. Start the Local Server
-
-Make sure **Node.js** (version 20 or newer) is installed on your system.
-
-On Windows, you can run:
+### Option A: one click (Windows)
 
 ```bash
 run_server.bat
 ```
 
-The script installs the server dependencies on first run, starts the PetalWish server (website + API) and opens:
+On first run it installs the server packages, builds the React app into `client/dist`, then starts the server and opens http://localhost:5000. If `server/.env` exists it uses the MongoDB Atlas database configured there; otherwise it uses a temporary in-memory database.
 
-```text
-http://localhost:5000
-```
+After changing frontend code, rebuild with `npm run build` in `client/` (or delete `client/dist` and run the batch file again).
 
-If `server/.env` exists, it uses the MongoDB database configured there. Otherwise it uses a temporary in-memory database, and the data is lost when the window closes.
-
-### Backend API (Node.js + Express + MongoDB)
-
-The `server/` folder contains the REST API: JWT login and registration, templates, designs, favorites and payment records. The website talks to it through `api.js`.
+### Option B: development mode (live reload)
 
 ```bash
+# terminal 1: the API
 cd server
 npm install
 cp .env.example .env   # add your MongoDB Atlas URI and a JWT secret
 npm run dev            # or: npm run dev:memory (no database needed)
+
+# terminal 2: the React app
+cd client
+npm install
+npm run dev            # http://localhost:5173 (forwards /api to port 5000)
 ```
 
 See [server/README.md](server/README.md) for the full API reference and the MongoDB Atlas setup.
 
 Demo accounts for testing: `elena@example.com`, `julian@example.com` and `sarah@example.com`, all with the password `petalwish2026`. The demo buttons in the login window use them.
+
+---
+
+## 📚 React Syllabus Map
+
+Where each topic appears in the code (all paths under `client/`):
+
+| Topic | Where to look |
+| --- | --- |
+| **Intro to React & Babel** | `src/main.jsx` mounts `<App />` with `createRoot`. Every `.jsx` file is JSX that Babel compiles (`vite.config.js` → `@vitejs/plugin-react`). `npm run babel:demo` prints a JSX snippet before and after Babel. |
+| **Advantages: components & reusability** | `TemplateCard`, `TemplateGrid` and `CardThumbnail` are used on Home, Explore and Favorites. `CanvasElement` draws card elements in thumbnails, the preview and the editor. `Modal` wraps every pop-up. `Icons.jsx` takes a `size` prop. |
+| **Advantages: Virtual DOM & performance** | The editor re-renders the canvas from state on every drag move and React updates only the changed styles. `useMemo` in the contexts and `ExplorePage` avoids needless work. `key` props on every list. |
+| **useState** | Everywhere: form fields (`AuthModal`, `ShareModal`, `MagicInviteModal`), open/closed state (`FaqItem`, `PaperCard`, menus), editor state (`hooks/useCardEditor.js`). |
+| **useEffect** | Loading data when the user changes (`context/*Context.jsx`), saving RSVPs to localStorage (`pages/RsvpPage.jsx`), keyboard shortcuts with cleanup (`pages/EditorPage.jsx`), loading the card when the URL changes, `ScrollToTop`, `ResizeObserver` in `CardThumbnail`. |
+| **Forms & SyntheticEvent** | Controlled forms with `value` + `onChange`: `AuthModal` (sign in/up), `InvitationModal` (one state object, one `handleChange` using `event.target.name`), `MagicInviteModal` (textarea + select), `ShareModal`, editor `PropertiesPanel`. `event.preventDefault()` on submit, `event.stopPropagation()` in `FavoriteButton` and the layers list, pointer events in `EditorCanvas`. |
+| **Props & props drilling** | `ExplorePage` → `TemplateGrid` → `TemplateCard` → `FavoriteButton` passes `favorites` and `onToggleFavorite` down through each level (becoming `isFavorite`/`onToggle` at the button) (commented in the files). The editor passes the `editor` object to `EditorCanvas`, `EditorSubpanel` and `PropertiesPanel`. |
+| **Context API & useContext** | `src/context/`: `AuthContext` (logged-in user), `TemplatesContext`, `FavoritesContext`, `DesignsContext`, `UIContext` (which pop-up is open), `ToastContext`. Providers are nested in `App.jsx`. Each file exports a hook such as `useAuth()` that calls `useContext`. |
+| **React Router DOM** | `App.jsx`: `<Routes>`, a shared `Layout` with `<Outlet>`, nested dashboard routes (`/dashboard`, `/dashboard/favorites`), URL params (`/editor/:source/:id` → `useParams`), a `*` 404 route. `<Link>`/`<NavLink>` in the navbar and dashboard, `useNavigate` (with router `state` for Magic Invite), `useSearchParams` for Explore filters and search, `useLocation`, `useMatch`. |
 
 ---
 
@@ -182,19 +192,6 @@ The goal is to combine **beautiful designs with an easy-to-use interface** so us
 
 ---
 
-## 📸 Screenshots
-
-You can add screenshots of the project here:
-
-```markdown
-![PetalWish Homepage](assets/images/homepage.png)
-
-![Template Gallery](assets/images/templates.png)
-
-![Design Studio](assets/images/design-studio.png)
-```
-
----
 
 ## 🔮 Future Enhancements
 

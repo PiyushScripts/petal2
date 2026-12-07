@@ -27,7 +27,7 @@ const envSchema = z.object({
 
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 
-  // Serve the existing static frontend (index.html, style.css, script.js, assets/) from Express
+  // Serve the built React frontend (client/dist) from Express, with a single-page-app fallback
   SERVE_FRONTEND: z
     .enum(['true', 'false'])
     .default('true')

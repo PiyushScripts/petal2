@@ -1,0 +1,41 @@
+/*
+ * Small additions for the React version. Everything else comes from style.css unchanged.
+ * Some buttons became React Router <Link>s (anchor tags), so they need link resets.
+ */
+a.icon-btn,
+a.sidebar-item {
+  text-decoration: none;
+}
+
+.dash-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.icon-btn-text:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.icon-btn-text:disabled:hover {
+  background-color: transparent;
+}
+
+/* 404 page */
+.not-found-view {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  padding: 80px 24px;
+}
+.not-found-code {
+  font-family: var(--font-heading);
+  font-size: 4rem;
+  color: var(--purple-primary);
+  line-height: 1;
+}

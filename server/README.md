@@ -8,7 +8,7 @@ Node.js + Express 5 REST API with MongoDB (Mongoose) and JWT authentication.
 cd server
 npm install
 cp .env.example .env        # then fill in MONGODB_URI and JWT_SECRET
-npm run dev                 # http://localhost:5000/api  (frontend at http://localhost:5000)
+npm run dev                 # http://localhost:5000/api  (React site at http://localhost:5000 once client/ is built)
 ```
 
 No database yet? `npm run dev:memory` runs the API against a temporary in-memory MongoDB (the data is lost on exit).
@@ -19,19 +19,21 @@ No database yet? `npm run dev:memory` runs the API against a temporary in-memory
 | `npm run dev:memory` | Start with a throw-away in-memory MongoDB |
 | `npm start` | Production start |
 | `npm run seed` | Insert/update the 40 templates (+ admin account if `ADMIN_EMAIL`/`ADMIN_PASSWORD` set) and build indexes |
-| `npm run extract-templates` | Re-generate `src/data/templates.json` from `../script.js` after adding templates there |
-| `npm test` | 35 API tests against an in-memory database |
+| `npm run extract-templates` | Re-generate `src/data/templates.json` from `../client/src/data/templates.js` after adding templates there |
+| `npm test` | 43 API tests against an in-memory database |
 
 ## How the website uses the API
 
-`api.js` (repository root) is a small `fetch` client exposed as `window.PetalWishAPI`, and `script.js` uses it for:
+The React frontend (`../client`) talks to the API through `client/src/api/client.js`, a small `fetch` client, from its Context providers (`AuthContext`, `TemplatesContext`, `FavoritesContext`, `DesignsContext`):
 
 - **Login and sign-up:** real accounts with password checks. The JWT is kept in `localStorage` (`petalwish_token_v1`) and checked against `/auth/me` on page load. An expired or revoked token signs the user out with a message.
-- **Templates:** loaded from MongoDB on start-up, including premium badges and per-user `isFavorite`/`isOwned` flags. If the server is not running, the site falls back to the built-in templates in `script.js`.
+- **Templates:** loaded from MongoDB on start-up, including premium badges and per-user `isFavorite`/`isOwned` flags. If the server is not running, the site falls back to the built-in templates in `client/src/data/templates.js`.
 - **Favorites and My Designs:** stored in the account when signed in. Guests can still use them, saved on the device, and that guest data is moved into the account the first time they log in.
 - **Demo buttons** in the login modal sign in to real seeded accounts (`elena@example.com`, `julian@example.com`, `sarah@example.com`, password `petalwish2026`). These are created automatically unless `NODE_ENV=production` or `SEED_DEMO_USERS=false`.
 
-When the page is served from another local port (for example `python -m http.server 8000`), `api.js` calls `http://localhost:5000/api` automatically. For a deployed frontend, set `window.PETALWISH_API_BASE = 'https://your-api.example.com/api'` before `api.js` loads, and add that site to `CLIENT_ORIGIN`.
+In development, run `npm run dev` here and `npm run dev` in `client/` (Vite on http://localhost:5173). Vite forwards `/api` and `/uploads` to this server, so no CORS setup is needed. For a frontend deployed elsewhere, build it with `VITE_API_URL=https://your-api.example.com/api` and add that site to `CLIENT_ORIGIN`.
+
+With `SERVE_FRONTEND=true` (the default), Express serves the production build from `client/dist` and sends `index.html` for every other page URL, so React Router links such as `/explore` or `/editor/design/:id` work after a refresh.
 
 RSVPs and email sharing still use `localStorage`/EmailJS. They belong to the RSVP and email module (Member 3).
 
@@ -52,7 +54,7 @@ RSVPs and email sharing still use `localStorage`/EmailJS. They belong to the RSV
 ```
 server/
 ├── src/
-│   ├── app.js              Express app: security headers, CORS, JSON, routes, static frontend
+│   ├── app.js              Express app: security headers, CORS, JSON, routes, React build (client/dist)
 │   ├── server.js           Connects to MongoDB, seeds templates, starts listening
 │   ├── config/             env.js (validated environment), db.js (Mongoose connection)
 │   ├── models/             User, Template, Design, Favorite, Payment
@@ -61,7 +63,7 @@ server/
 │   ├── controllers/        Request handlers
 │   ├── routes/             URL → controller mapping
 │   ├── services/           token, template (seeding/lookup), payment (DB layer for Razorpay)
-│   └── data/templates.json Seed catalogue extracted from the frontend
+│   └── data/templates.json Seed catalogue extracted from client/src/data/templates.js
 ├── scripts/                seed, dev-memory, extract-templates
 └── tests/                  node:test + supertest
 ```
@@ -113,7 +115,7 @@ Template shape: `{ id, slug, title, category, style, color, orientation, tags, b
 | DELETE | `/:id` | – | |
 | POST | `/:id/duplicate` | `{ title? }` | |
 
-`surfaces` keys: `front`, `insideLeft`, `insideRight`, `back`. Each is `{ bg, elements }`, exactly as `script.js` stores them. Canvas elements need `id, type, x, y, width, height`. Other styling properties such as `fontSize` and `color` are stored as they are.
+`surfaces` keys: `front`, `insideLeft`, `insideRight`, `back`. Each is `{ bg, elements }`, exactly as the React editor stores them. Canvas elements need `id, type, x, y, width, height`. Other styling properties such as `fontSize` and `color` are stored as they are.
 
 ### Favorites: `/api/favorites` (auth)
 
@@ -195,4 +197,4 @@ await markPaymentPaid({ razorpay_order_id, razorpay_payment_id, razorpay_signatu
 - JWTs are signed with HS256 and include a `tokenVersion`, so a password change or logout-all revokes old tokens.
 - Every input is validated with Zod and unknown fields are rejected. This blocks role escalation and `$`-operator injection.
 - Login and registration are rate-limited, and Helmet sets security headers. CORS is restricted to `CLIENT_ORIGIN`.
-- Only `index.html`, `style.css`, `script.js` and `assets/` are served publicly. `server/` and `.env` never are.
+- Only the React build in `client/dist` (and uploaded images) is served publicly. `server/` and `.env` never are: page URLs fall back to `index.html`, but paths that look like files return 404.

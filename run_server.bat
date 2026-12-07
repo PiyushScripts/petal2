@@ -22,6 +22,21 @@ if not exist node_modules (
   )
 )
 
+rem The website is a React app: build it once into client\dist, which Express serves
+if not exist "..\client\dist\index.html" (
+  echo Building the React frontend ^(first run only^)...
+  pushd ..\client
+  if not exist node_modules call npm install
+  call npm run build
+  if errorlevel 1 (
+    popd
+    echo The React build failed.
+    pause
+    exit /b 1
+  )
+  popd
+)
+
 echo Server running at: http://localhost:5000
 echo Press Ctrl+C in this window to stop the server.
 echo.
