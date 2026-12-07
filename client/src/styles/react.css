@@ -39,3 +39,136 @@ a.sidebar-item {
   color: var(--purple-primary);
   line-height: 1;
 }
+
+/* Explore: shown when a search inside a category had no matches */
+.search-fallback-note {
+  max-width: 1200px;
+  margin: 0 auto 24px;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--lavender-light);
+  color: var(--purple-primary);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+/* Editor colour pickers: the shared input padding squashed the swatch into a thin line */
+.prop-field-group input[type='color'] {
+  height: 40px;
+  padding: 4px;
+  cursor: pointer;
+  background: var(--bg-surface, #fff);
+}
+
+/* --------------------------------------------------------------------------
+   Phone layout fixes (the original stylesheet let these overflow the screen)
+   -------------------------------------------------------------------------- */
+/* Keep each header link on one line ("Baby & Kids" was wrapping onto three) */
+.nav-link {
+  white-space: nowrap;
+}
+
+/* Laptop/tablet widths: the full header needs ~1260px, so it slims down in two steps */
+@media (max-width: 1299px) {
+  /* The Explore page has its own search box */
+  .header-search-bar {
+    display: none;
+  }
+  #header-create-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  #header-create-btn span {
+    display: none;
+  }
+}
+
+@media (max-width: 1099px) {
+  .nav-links {
+    display: none;
+  }
+  .hamburger-btn {
+    display: flex;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-actions {
+    gap: 10px;
+  }
+  /* Like the Log In button, the avatar menu moves into the mobile menu on phones */
+  .user-header-profile {
+    display: none;
+  }
+
+  /* Account links in the mobile menu (the desktop Log In button is hidden on phones) */
+  .mobile-nav-divider {
+    height: 1px;
+    margin: 6px 0;
+    background: var(--border-color);
+  }
+
+  /* Dashboard and RSVP: let the single column shrink to the screen */
+  .dashboard-layout,
+  .rsvp-dashboard-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-main {
+    padding: 28px 16px;
+  }
+  .dashboard-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .rsvp-layout {
+    padding: 28px 16px 60px;
+  }
+  .rsvp-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .rsvp-event-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Let the one-column grids shrink below their content's natural width */
+  .wedding-container,
+  .baby-container,
+  .wish-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  /* The wedding/baby collages are fixed 460x400 compositions: scale them down as a whole */
+  .wedding-visual-bg,
+  .baby-visual-bg {
+    zoom: 0.68;
+  }
+  /* The decorative card fan is ~520px wide (cards placed around the middle) */
+  .reasons-fan-container {
+    zoom: 0.62;
+  }
+  .wedding-right-collage,
+  .baby-left-collage {
+    height: auto;
+    display: flex;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .wedding-visual-bg,
+  .baby-visual-bg {
+    zoom: 0.58;
+  }
+  .reasons-fan-container {
+    zoom: 0.52;
+  }
+}

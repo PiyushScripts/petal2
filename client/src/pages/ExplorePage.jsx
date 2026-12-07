@@ -10,7 +10,28 @@ import { useOpenEditor } from '../hooks/useOpenEditor.js';
 import { CATEGORIES, FILTER_OPTIONS } from '../data/navigation.js';
 
 const FILTER_KEYS = Object.keys(FILTER_OPTIONS); // occasion, style, color, orientation
+// Which template field each filter checks
+const FILTER_FIELD = { occasion: 'category', style: 'style', color: 'color', orientation: 'orientation' };
+const fieldValue = (tpl, key) => tpl[FILTER_FIELD[key]] || (key === 'orientation' ? 'Portrait' : '');
 const same = (a = '', b = '') => a.toLowerCase() === b.toLowerCase();
+
+// Words that describe every template, so they should not narrow a search ("Wedding Invitations")
+const GENERIC_WORDS = new Set(['a', 'an', 'the', 'and', 'of', 'for', 'to', 'invitation', 'invitations', 'invite', 'invites', 'card', 'cards']);
+
+/** Splits a search into words: "Baby Shower" -> ["baby", "shower"]. */
+function searchWords(query) {
+  return query
+    .toLowerCase()
+    .split(/[\s/,&]+/)
+    .filter((word) => word && !GENERIC_WORDS.has(word));
+}
+
+/** True when every search word appears in the template's title, category, style, colour or tags. */
+function matchesSearch(tpl, words) {
+  const text = [tpl.title, tpl.category, tpl.style, tpl.color, ...(tpl.tags || [])].join(' ').toLowerCase();
+  // "birthdays" also matches "birthday"
+  return words.every((word) => text.includes(word) || (word.length > 3 && word.endsWith('s') && text.includes(word.slice(0, -1))));
+}
 
 /*
  * Template library. All filters live in the URL (?category=Wedding&q=floral&style=Minimal),
@@ -37,27 +58,35 @@ export default function ExplorePage() {
     setSearchParams(params, { replace: true });
   };
 
-  // useMemo: recompute the filtered list only when the templates or the filters change
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return templates.filter((tpl) => {
+  // useMemo: recompute the filtered list only when the templates or the filters change.
+  // If a search inside a category finds nothing (e.g. "Bridal Shower" from the Wedding menu),
+  // show the whole category instead of an empty page, with a note saying so.
+  const { filtered, usedFallback } = useMemo(() => {
+    const words = searchWords(query);
+    const passes = (tpl, useSearch) => {
       if (category !== 'All' && tpl.category !== category) return false;
-      if (q) {
-        const matches =
-          tpl.title.toLowerCase().includes(q) ||
-          tpl.category.toLowerCase().includes(q) ||
-          (tpl.style || '').toLowerCase().includes(q) ||
-          (tpl.tags || []).some((tag) => tag.toLowerCase().includes(q));
-        if (!matches) return false;
-      }
-      if (filters.occasion !== 'All' && !same(tpl.category, filters.occasion)) return false;
-      if (filters.style !== 'All' && !same(tpl.style, filters.style)) return false;
-      if (filters.color !== 'All' && !same(tpl.color, filters.color)) return false;
-      if (filters.orientation !== 'All' && !same(tpl.orientation, filters.orientation)) return false;
-      return true;
-    });
+      if (useSearch && words.length && !matchesSearch(tpl, words)) return false;
+      return FILTER_KEYS.every((key) => filters[key] === 'All' || same(fieldValue(tpl, key), filters[key]));
+    };
+    const matches = templates.filter((tpl) => passes(tpl, true));
+    if (matches.length || !words.length || category === 'All') return { filtered: matches, usedFallback: false };
+    const wholeCategory = templates.filter((tpl) => passes(tpl, false));
+    return { filtered: wholeCategory, usedFallback: wholeCategory.length > 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templates, category, query, filters.occasion, filters.style, filters.color, filters.orientation]);
+
+  // Dropdown options: only values some template actually has (in the preferred order),
+  // plus any value in the data that the list forgot, so no option leads to an empty page.
+  const filterValues = useMemo(() => {
+    const result = {};
+    FILTER_KEYS.forEach((key) => {
+      const present = [...new Set(templates.map((tpl) => fieldValue(tpl, key)).filter(Boolean))];
+      const preferred = FILTER_OPTIONS[key].values.filter((value) => present.some((p) => same(p, value)));
+      const extra = present.filter((p) => !preferred.some((value) => same(p, value))).sort();
+      result[key] = [...preferred, ...extra];
+    });
+    return result;
+  }, [templates]);
 
   const isFiltered = query || category !== 'All' || FILTER_KEYS.some((key) => filters[key] !== 'All');
   const resetAll = () => setSearchParams(new URLSearchParams(), { replace: true });
@@ -111,7 +140,7 @@ export default function ExplorePage() {
               <label htmlFor={`filter-${key}`}>{FILTER_OPTIONS[key].label}</label>
               <select id={`filter-${key}`} value={filters[key]} onChange={(event) => updateParams({ [key]: event.target.value })}>
                 <option value="All">{FILTER_OPTIONS[key].all}</option>
-                {FILTER_OPTIONS[key].values.map((value) => (
+                {filterValues[key].map((value) => (
                   <option key={value} value={value}>
                     {value}
                   </option>
@@ -131,6 +160,12 @@ export default function ExplorePage() {
             )}
           </div>
         </div>
+
+        {usedFallback && (
+          <p className="search-fallback-note">
+            No {category} designs match “{query.trim()}” yet, so here are all {category} designs.
+          </p>
+        )}
 
         {filtered.length > 0 ? (
           // Props drilling starts here: favorites + toggleFavorite go Grid -> Card -> FavoriteButton

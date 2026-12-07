@@ -12,23 +12,25 @@ const TRENDING = [
 ];
 
 const WEDDING_PILLS = [
-  { label: 'Wedding invites', icon: '💒' },
-  { label: 'Engagement party', icon: '💍' },
-  { label: 'Save the date', icon: '📅' }
+  { label: 'Wedding invites', icon: '💒', q: '' },
+  { label: 'Engagement party', icon: '💍', q: 'engagement' },
+  { label: 'Save the date', icon: '📅', q: 'save the date' }
 ];
 
 const BABY_PILLS = [
-  { label: 'Baby shower', icon: '🎁' },
-  { label: 'Gender reveal', icon: '🚼' },
-  { label: 'Baptism', icon: '✝' }
+  { label: 'Baby shower', icon: '🎁', q: 'baby shower' },
+  { label: 'Gender reveal', icon: '🚼', q: 'gender reveal' },
+  { label: 'Baptism', icon: '✝', q: 'baptism' }
 ];
 
+// Each button opens the library on a real category, optionally searching within it
+// (if nothing matches the search, the library falls back to the whole category)
 const REASONS = [
-  { label: 'Housewarming', icon: '🔑', color: 'icon-purple', category: 'Party' },
-  { label: 'Milestone birthdays', icon: '🎂', color: 'icon-pink', category: 'Birthday' },
-  { label: 'Birth announcements', icon: '🍼', color: 'icon-cyan', category: 'Baby Shower' },
-  { label: 'Anniversary parties', icon: '💍', color: 'icon-orange', category: 'Anniversary' },
-  { label: 'Business events', icon: '💼', color: 'icon-blue', category: 'Party' }
+  { label: 'Housewarming', icon: '🔑', color: 'icon-purple', category: 'Party', q: 'housewarming' },
+  { label: 'Milestone birthdays', icon: '🎂', color: 'icon-pink', category: 'Birthday', q: 'milestone' },
+  { label: 'Birth announcements', icon: '🍼', color: 'icon-cyan', category: 'Baby & Kids', q: 'announcement' },
+  { label: 'Anniversary parties', icon: '💍', color: 'icon-orange', category: 'Party', q: 'anniversary' },
+  { label: 'Business events', icon: '💼', color: 'icon-blue', category: 'Party', q: 'business' }
 ];
 
 // Reusable pill button: label, icon and colour come in as props
@@ -81,7 +83,7 @@ export default function HomePage() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const goToCategory = (category) => navigate(exploreUrl(category));
+  const goToCategory = (category, q) => navigate(exploreUrl(category, q));
   // Homepage collage cards open the editor with the matching template
   const cardProps = (templateId) => ({
     role: 'button',
@@ -169,7 +171,7 @@ export default function HomePage() {
             </h2>
             <div className="wedding-actions">
               {WEDDING_PILLS.map((pill) => (
-                <PillButton key={pill.label} {...pill} iconClass="icon-pink" onClick={() => goToCategory('Wedding')} />
+                <PillButton key={pill.label} {...pill} iconClass="icon-pink" onClick={() => goToCategory('Wedding', pill.q)} />
               ))}
             </div>
           </div>
@@ -240,7 +242,7 @@ export default function HomePage() {
             </h2>
             <div className="baby-actions">
               {BABY_PILLS.map((pill) => (
-                <PillButton key={pill.label} {...pill} iconClass="icon-cyan" onClick={() => goToCategory('Baby Shower')} />
+                <PillButton key={pill.label} {...pill} iconClass="icon-cyan" onClick={() => goToCategory('Baby & Kids', pill.q)} />
               ))}
             </div>
           </div>
@@ -261,7 +263,7 @@ export default function HomePage() {
 
           <div className="reasons-grid">
             {REASONS.map((reason) => (
-              <button key={reason.label} className="reason-grid-btn" onClick={() => goToCategory(reason.category)}>
+              <button key={reason.label} className="reason-grid-btn" onClick={() => goToCategory(reason.category, reason.q)}>
                 <span>{reason.label}</span>
                 <span className={`icon-circle ${reason.color}`}>{reason.icon}</span>
               </button>

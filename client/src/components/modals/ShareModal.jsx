@@ -25,7 +25,7 @@ export default function ShareModal({ designTitle, onClose }) {
   const sendEmail = async (event) => {
     event.preventDefault();
     if (!emails.trim()) {
-      showToast('No email address is available for this card.');
+      showToast('Please enter at least one recipient email address.');
       return;
     }
     const recipients = emails.split(/[;,]/).map((email) => email.trim()).filter(Boolean);

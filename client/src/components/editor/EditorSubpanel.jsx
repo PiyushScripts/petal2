@@ -24,7 +24,8 @@ const TEXT_PRESETS = {
 
 const BG_PRESETS = ['#FAF8F5', '#FCECE4', '#F4F0FC', '#FFFFFF', '#1A1817', '#E8A9C1', '#7C5CFC'];
 
-const newId = () => 'el-' + Date.now();
+// Time plus a random part, so two elements added in the same millisecond still get different ids
+const newId = () => `el-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 function newShape(shape) {
   const el = {

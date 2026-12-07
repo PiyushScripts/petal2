@@ -10,7 +10,7 @@ import UserMenu from './UserMenu.jsx';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user } = useAuth(); // useContext: no `user` prop needed
+  const { user, logout } = useAuth(); // useContext: no `user` prop needed
   const { favorites } = useFavorites();
   const { openLogin } = useUI();
   const { openBlank } = useOpenEditor();
@@ -31,6 +31,11 @@ export default function Navbar() {
     else params.delete('q');
     const qs = params.toString();
     navigate(qs ? `/explore?${qs}` : '/explore', { replace: onExplore });
+  };
+
+  const goMobile = (path) => {
+    setMobileOpen(false);
+    navigate(path);
   };
 
   const clearSearch = () => {
@@ -138,6 +143,35 @@ export default function Navbar() {
               {category === 'All' ? 'All Templates' : category}
             </button>
           ))}
+
+          {/* On phones the Log In button and account menu don't fit in the header, so they live here */}
+          <div className="mobile-nav-divider"></div>
+          {user ? (
+            <>
+              <button className="mobile-nav-link" onClick={() => goMobile('/dashboard')}>My Designs</button>
+              <button className="mobile-nav-link" onClick={() => goMobile('/rsvp')}>Invitations & RSVPs</button>
+              <button
+                className="mobile-nav-link"
+                onClick={() => {
+                  setMobileOpen(false);
+                  logout();
+                  navigate('/');
+                }}
+              >
+                Log Out
+              </button>
+            </>
+          ) : (
+            <button
+              className="mobile-nav-link"
+              onClick={() => {
+                setMobileOpen(false);
+                openLogin();
+              }}
+            >
+              Log In
+            </button>
+          )}
         </div>
       </div>
     </header>

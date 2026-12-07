@@ -13,7 +13,21 @@ const DEFAULT_EVENT = {
   host: 'PetalWish Hosts'
 };
 
-const GUEST_NAMES = ['Alex Morgan', 'Jordan Lee', 'Taylor Swift', 'Sam Wilson', 'Chris Evans'];
+/** "2026-10-24" -> "Saturday, October 24, 2026" (read as a local date, not UTC) */
+function formatEventDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+/** "18:30" -> "6:30 PM" */
+function formatEventTime(value) {
+  const [hours, minutes] = value.split(':').map(Number);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return value;
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+const GUEST_NAMES =['Alex Morgan', 'Jordan Lee', 'Taylor Swift', 'Sam Wilson', 'Chris Evans'];
 const STATUS_COLORS = { Accept: '#2E7D32', Maybe: '#ED6C02', Decline: '#D32F2F' };
 
 function StatCard({ title, value, variant = '' }) {
@@ -79,7 +93,8 @@ export default function RsvpPage() {
   };
 
   const createEvent = (form) => {
-    setEvent(form);
+    // The date/time inputs give "2026-10-24" and "18:30"; show them like the sample event
+    setEvent({ ...form, date: formatEventDate(form.date), time: formatEventTime(form.time) });
     setModalOpen(false);
     showToast('New Invitation Event Created!');
   };
